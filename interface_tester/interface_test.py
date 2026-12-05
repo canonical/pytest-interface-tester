@@ -15,7 +15,7 @@ from ops.testing import CharmType
 from pydantic import ValidationError
 from scenario import Context, Relation, State
 from scenario.context import CharmEvents
-from scenario.state import _DEFAULT_JUJU_DATABAG, _Event
+from scenario.state import _Event
 
 from interface_tester.errors import InvalidTestCaseError, SchemaValidationError
 
@@ -38,6 +38,11 @@ _RELATION_EVENT_CONSTRUCTORS = {
 }
 
 logger = logging.getLogger(__name__)
+
+# Keys that Juju sets in a unit's own relation databag. Older versions of
+# Scenario add them to the default local unit data, so ignore them when
+# checking that the databag is empty.
+_JUJU_MANAGED_UNIT_KEYS = frozenset({"egress-subnets", "ingress-address", "private-address"})
 
 _has_pydantic_v1 = pydantic.version.VERSION.split(".") <= ["2"]
 if _has_pydantic_v1:
@@ -334,10 +339,8 @@ class Tester:
                     f"test {self._test_id}: local app databag not empty for {relation}"
                 )
 
-            # remove the default unit databag keys or we'll get false positives.
-            local_unit_data_keys = set(relation.local_unit_data).difference(
-                set(_DEFAULT_JUJU_DATABAG.keys())
-            )
+            # remove the Juju-managed unit databag keys or we'll get false positives.
+            local_unit_data_keys = set(relation.local_unit_data) - _JUJU_MANAGED_UNIT_KEYS
 
             if local_unit_data_keys:
                 raise SchemaValidationError(
