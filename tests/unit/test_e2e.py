@@ -190,6 +190,45 @@ def test_data_on_changed():
     assert not Tester.__instance__
 
 
+def _data_empty_test_file(local_unit_data):
+    return dedent(
+        f"""
+from scenario import State, Relation
+
+from interface_tester.interface_test import Tester
+
+def test_data_empty():
+    t = Tester(State(
+        relations={{Relation(
+            endpoint='foobadooble',  # should not matter
+            interface='tracing',
+            remote_app_name='remote',
+            local_unit_data={local_unit_data!r},
+        )}}
+    ))
+    t.run("axolotl-relation-changed")
+    t.assert_relation_data_empty()
+"""
+    )
+
+
+def test_assert_relation_data_empty_ignores_juju_managed_keys():
+    juju_keys = {
+        "egress-subnets": "10.0.0.1/32",
+        "ingress-address": "10.0.0.1",
+        "private-address": "10.0.0.1",
+    }
+    tester = _setup_with_test_file(_data_empty_test_file(juju_keys))
+    tester.run()
+
+
+def test_assert_relation_data_empty_fails_on_other_unit_keys():
+    data = {"ingress-address": "10.0.0.1", "foo": "bar"}
+    tester = _setup_with_test_file(_data_empty_test_file(data))
+    with pytest.raises(SchemaValidationError, match=r"found \{'foo'\} keys set"):
+        tester.run()
+
+
 def test_error_if_assert_schema_valid_before_run():
     tester = _setup_with_test_file(
         dedent(
