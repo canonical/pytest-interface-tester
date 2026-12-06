@@ -26,9 +26,14 @@ jobs:
         run: tox -vve lint
 
   unit-test:
-    name: Unit Tests
+    name: Unit Tests (Python ${{ matrix.python-version }})
     # Python 3.8 isn't available for ubuntu-latest (26.04).
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest Python gets Scenario 7, and the newest gets the latest Scenario.
+        python-version: ["3.8", "3.14"]
     steps:
       - name: Checkout
         uses: actions/checkout@v3
@@ -37,7 +42,7 @@ jobs:
       - name: Set up python
         uses: actions/setup-python@v4
         with:
-          python-version: 3.8
+          python-version: ${{ matrix.python-version }}
       - name: Install dependencies
         run: python -m pip install tox
       - name: Run tests

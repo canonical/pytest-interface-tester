@@ -430,7 +430,7 @@ class Tester:
             )
 
         # Juju spells these with dashes, ops with underscores: accept either.
-        name = (raw_event if isinstance(raw_event, str) else raw_event.path).replace("-", "_")
+        name = (raw_event if isinstance(raw_event, str) else raw_event.name).replace("-", "_")
         for suffix, constructor in _RELATION_EVENT_CONSTRUCTORS.items():
             if name.endswith(suffix):
                 break
@@ -439,9 +439,6 @@ class Tester:
                 f"Bad interface test specification: event {raw_event} is not a relation event."
             )
 
-        if isinstance(raw_event, str):
-            return constructor(relation)
-
         # todo: if the user passes a relation event that is NOT about the relation
         #  interface that this test is about, at this point we are injecting the wrong
         #  Relation instance.
@@ -449,15 +446,11 @@ class Tester:
         #  fired... then one would have to pass an Event instance already with its
         #  own Relation.
 
-        # next we need to ensure that the event's .relation is our relation, and that the endpoint
-        # in the relation and the event path match that of the charm we're testing.
-        charm_event = dataclasses.replace(
-            raw_event,
-            relation=relation,
-            path=relation.endpoint + suffix,
-        )
-
-        return charm_event
+        # Build a new event, rather than changing the one we were given, so that its
+        # relation and endpoint are those of the charm we're testing. The fields of
+        # Scenario's Event aren't public, so the remote and departing unit IDs of an
+        # Event that was passed in aren't kept.
+        return constructor(relation)
 
     @staticmethod
     def _get_endpoint(supported_endpoints: dict, role: Role, interface_name: str):
