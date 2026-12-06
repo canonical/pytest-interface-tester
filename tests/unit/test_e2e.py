@@ -216,10 +216,11 @@ def test_data_on_changed():
         tester.run()
 
 
-def test_run_with_charmevents():
+@pytest.mark.parametrize("event_type", ["changed", "departed", "broken", "joined", "created"])
+def test_run_with_charmevents(event_type):
     tester = _setup_with_test_file(
         dedent(
-            """
+            f"""
 from scenario import State, Relation
 from scenario.context import CharmEvents
 
@@ -230,10 +231,10 @@ def test_data_on_changed():
         endpoint='foobadooble',
         interface='tracing',
         remote_app_name='remote',
-        local_app_data={},
+        local_app_data={{}},
     )
-    t = Tester(State(relations={relation}))
-    state_out = t.run(CharmEvents.relation_changed(relation))
+    t = Tester(State(relations={{relation}}))
+    state_out = t.run(CharmEvents.relation_{event_type}(relation))
     t.assert_schema_valid()
 """
         )
