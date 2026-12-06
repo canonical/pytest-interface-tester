@@ -214,16 +214,16 @@ def test_data_empty():
 
 def test_assert_relation_data_empty_ignores_juju_managed_keys():
     juju_keys = {
-        "egress-subnets": "10.0.0.1/32",
-        "ingress-address": "10.0.0.1",
-        "private-address": "10.0.0.1",
+        "egress-subnets": "192.0.2.1/32",
+        "ingress-address": "192.0.2.1",
+        "private-address": "192.0.2.1",
     }
     tester = _setup_with_test_file(_data_empty_test_file(juju_keys))
     tester.run()
 
 
 def test_assert_relation_data_empty_fails_on_other_unit_keys():
-    data = {"ingress-address": "10.0.0.1", "foo": "bar"}
+    data = {"ingress-address": "192.0.2.1", "foo": "bar"}
     tester = _setup_with_test_file(_data_empty_test_file(data))
     with pytest.raises(SchemaValidationError, match=r"found \{'foo'\} keys set"):
         tester.run()
